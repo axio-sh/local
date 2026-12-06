@@ -95,7 +95,7 @@ Rust 1.98.1 is pinned in rust-toolchain.toml and CI. Run the commands above from
 
 ## Umbra CLI entry point
 
-Read [DEVELOPMENT.md](DEVELOPMENT.md) for this repository's exact Umbra CLI
+Read [DEVELOPMENT.md](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-DEVELOPMENT.md) for this repository's exact Umbra CLI
 source actions and routed-preview availability. Use its stable component ID
 `axio/local`; installs remain in the owned recipe's install root. Preserve
 all existing native, provider, data, publication and production constraints.
