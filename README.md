@@ -1,6 +1,6 @@
 # Axio Local
 
-Current source changes and verification gates: [September 5 change set](https://github.com/axio-sh/docs/blob/main/receipts/2026-09/change-set-2026-09-05.md).
+Current source changes and verification gates: [September 5 change set](https://github.com/axio-sh/docs/blob/main/receipts/2026-09/axio-local-change-set-2026-09-05.md).
 
 Run any coding agent against models served on your own machine, without
 touching the agent's real configuration.
