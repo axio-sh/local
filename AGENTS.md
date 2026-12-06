@@ -1,101 +1,67 @@
-# Axio Local (crate and binary: `axio-local`)
+# Axio Local
 
-A Rust CLI that launches a coding agent against a local model server with an
-isolated configuration home and restores the agent's real configuration on
-exit. Optional component `axio/local` of the Axio workspace: it installs onto
-a workstation and deploys nothing, like Deck, Analyst and Capture.
+`axio-local` is the Rust CLI for running coding agents against a local model
+server with an isolated configuration home and a restore guard. It is the
+optional Axio workstation component `axio/local`. This checkout owns its
+install and source actions and has no deployment or routed preview.
 
 ## Commands
 
+Run from this checkout with Rust 1.98.1 from `rust-toolchain.toml`.
+
 ```bash
+cargo fetch --locked
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked                                   # unit tests; no network, no agents
-cargo build --release --locked                        # target/release/axio-local
-cargo install --path . --locked                       # ~/.cargo/bin/axio-local
-axio-local --dry-run <harness>                             # env + generated config, launches nothing
-axio-local status                                          # is a server up, which models does it serve
+cargo test --locked
+cargo build --release --locked
+./target/release/axio-local --help
+cargo install --path . --locked
+axio-local --dry-run <harness>
+axio-local status
 ```
 
-CI (`.github/workflows/ci.yml`) runs exactly the first four on Ubuntu and
-macOS. Verification beyond the tests is the launch matrix in `README.md` under
-Status: run each harness, confirm it used a tool, and confirm the closing
-`real configs untouched` line. The restore path is exercised with
-`axio-local shell 'echo x >> ~/.pi/agent/models.json'`, which must end with a
-`RESTORED` line and a byte-identical file.
+CI runs fmt, Clippy, tests, the release build and help on Ubuntu and macOS.
+Unit tests need neither network nor real agents. Dry run prints the launch
+environment and generated config without launching an agent. Put global flags
+before the harness name because trailing arguments pass through.
 
-## Architecture
+## Safety and gotchas
 
-- `src/main.rs` is the clap surface and dispatch. Global options are declared
-  `global = true` but documented as "before the harness name", because every
-  harness subcommand takes `trailing_var_arg` with `allow_hyphen_values` and
-  swallows anything after it.
-- `src/harness.rs` holds one builder per harness returning a `Launch` (env to
-  set, variables to unset, arguments to prepend, notes). Adding a harness
-  means a variant in `Harness`, its `name`, `protected` list and
-  `generated_files`, a `build_*` function, a `Cmd` variant in `main.rs`, and a
-  row in `README.md`.
-- Isolation comes from each harness's own relocation variable
-  (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `OPENCODE_CONFIG`,
-  `PI_CODING_AGENT_DIR`, `AXIO_HOME`). Builders never write into a real
-  configuration directory; generated files go under
-  `~/.config/lmrun/homes/<harness>`.
-- `env` and `--dry-run` print through `export_lines`, which quotes every
-  value with `shell_quote` (POSIX single quotes) because the output is meant
-  for `eval` and the values come from config.json and the command line.
-  Never format a value into shell text any other way.
-- `src/locks.rs` holds one flock per protected file and per isolated home
-  for the whole launch; `reset` takes the home's lock too, so it fails
-  while that harness runs.
-- `src/guard.rs` is the safety net: hash and copy `protected` files before
-  launch, rehash after, restore on mismatch or deletion. `restore` never
-  returns an error, because it runs after the harness exits and a partial
-  restore reported beats a panic that reports nothing.
-- `src/launch.rs` spawns the child and installs SIGINT/SIGTERM/SIGHUP handlers
-  through `signal-hook`. Installing a SIGINT handler is what keeps the parent
-  alive when the terminal sends Ctrl+C to the whole foreground group; SIGTERM
-  and SIGHUP are forwarded once with `libc::kill`.
-- `src/server.rs` detects the server URL (`LMRUN_URL`, config, localhost, then
-  the VM host names), lists models over plain HTTP with `ureq` (no TLS
-  feature; the server is on this machine or its host), and on macOS starts
-  `~/.omlx/start.sh` when the URL is local and nothing answers.
-- Model roles are `orchestrator` and `worker`. Every harness-specific mapping
-  derives from those two names; nothing is hard-coded per model.
-- `--profile NAME` selects server and model roles from `config.json` profiles.
-  `Opts::url` normalizes the selected endpoint before API paths are appended;
-  explicit `--url` wins over a profile, which wins over `LMRUN_URL`.
-- TOML for Codex and Axio is emitted as a string on purpose: two files, a
-  handful of keys, and a `toml` dependency would be the largest thing in the
-  crate.
-
-## Gotchas
-
-- `time` is used for the snapshot timestamp, not `chrono`, to match the Axio
-  family; the stamp is UTC so no local-offset feature is needed.
-- Claude Code logs `unrecognized_model` for a local model name. It is
-  cosmetic. `-p` without stdin redirected waits three seconds for piped
-  input; use `< /dev/null` in scripts.
-- oMLX ignores `--hot-cache-max-size 20%`; it wants a size such as `16GB`.
-- Hugging Face's xet transport stalled to near zero on the reference network;
-  `HF_HUB_DISABLE_XET=1` restored full speed. A download concern, not a
-  launcher one, but it is where a new user gets stuck first.
+- Harness builders write generated config under
+  `~/.config/lmrun/homes/<harness>`. Keep the real configuration directories
+  outside builder writes. Keep the per-file and per-home locks for the entire
+  launch, including the home lock in `reset`.
+- Keep pre-launch copies and hashes and post-launch restore for altered or
+  deleted protected files. Report partial restore failures. Keep the parent
+  alive on Ctrl+C so it can restore, and forward SIGTERM and SIGHUP once.
+- Send all values emitted as shell text by `env` and `--dry-run` through
+  `export_lines` and its POSIX `shell_quote` because callers can evaluate it.
+- Preserve the local-or-host model server boundary. Normalize the URL before
+  appending API paths. Selection precedence is explicit `--url`, profile,
+  then the normal server lookup starting with `LMRUN_URL`. All harnesses use
+  the shared `orchestrator` and `worker` roles.
+- Keep UTC snapshot stamps in `time`. Claude's `unrecognized_model` log is
+  cosmetic. In scripts, use `-p < /dev/null` to avoid a stdin wait. oMLX
+  hot-cache size needs a size such as `16GB` instead of a percentage.
+- Keep source-only checks on fixtures. Real agent launches, mutation of real
+  configuration homes and native acceptance require separate authorization.
+  Keep foreground GUI off the owner's Mac. Commit, push, tag or release only
+  when explicitly asked. Keep secrets outside source and output.
 
 ## Definition of done
 
-- fmt, clippy with `-D warnings`, tests and a locked release build pass, and
-  the affected harness launches, uses a tool, and closes with
-  `real configs untouched`.
-- `README.md`, the clap help text and this file describe the same options and
-  harnesses.
-- Do not commit, push, tag, or release unless asked.
+Pass the CI commands and keep the README and clap help in sync with the
+implemented options and harnesses. For authorized native acceptance, use the
+README's Status matrix and confirm each affected harness uses a tool and
+closes with `real configs untouched`. Prove restore on an isolated fixture
+with a `RESTORED` line and byte-identical recovery. Record native results
+separately from source checks.
 
-## Independent development
+## Documentation
 
-Rust 1.98.1 is pinned in rust-toolchain.toml and CI. Run the commands above from this repository; no parent workspace is required. The optional umbra.dev.yaml recipe invokes these commands. Unit tests do not establish the native harness launch matrix. Do not run real agents or mutate real configuration homes during source-only migration checks.
+Axio vault folder `~/umbral/axio/docs/components/axio-local/` (GitHub
+`axio-sh/docs`).
 
-## Umbra CLI entry point
-
-Read [DEVELOPMENT.md](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-DEVELOPMENT.md) for this repository's exact Umbra CLI
-source actions and routed-preview availability. Use its stable component ID
-`axio/local`; installs remain in the owned recipe's install root. Preserve
-all existing native, provider, data, publication and production constraints.
+- Read [DEVELOPMENT](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-DEVELOPMENT.md) for Umbra CLI source actions and the owned install root.
+- Read the [agent guide](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-agent-guide.md) when adding a harness, changing server detection or planning native launch and restore checks.
