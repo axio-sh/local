@@ -58,10 +58,21 @@ closes with `real configs untouched`. Prove restore on an isolated fixture
 with a `RESTORED` line and byte-identical recovery. Record native results
 separately from source checks.
 
-## Documentation
+## Docs
 
-Axio vault folder `~/umbral/axio/docs/components/axio-local/` (GitHub
+This repository's notes are in the Umbral vault (`~/umbral/vault`), not in
+this repository. Start at its component note, then the brand's home note:
+
+1. `~/umbral/vault/axio/components/axio-local/Axio Local.md`: what this
+   repository is, where it runs and how it's released.
+2. `~/umbral/vault/axio/Axio.md`: the brand and its other components.
+
+Without the vault on this machine, the same paths are in
+[axio-sh/docs](https://github.com/axio-sh/docs). Find any note with
+`python3 ~/umbral/vault/handbook/tools/find-note.py <component-id or name>`.
+
+Axio vault folder `~/umbral/vault/axio/components/axio-local/` (GitHub
 `axio-sh/docs`).
 
-- Read [DEVELOPMENT](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-DEVELOPMENT.md) for Umbra CLI source actions and the owned install root.
+- Check and build with `umbra products --root . check axio/local` (and `build`); installs stay in this repository's own install root.
 - Read the [agent guide](https://github.com/axio-sh/docs/blob/main/components/axio-local/axio-local-agent-guide.md) when adding a harness, changing server detection or planning native launch and restore checks.
