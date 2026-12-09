@@ -24,7 +24,7 @@ or from a clone, `cargo install --path . --locked`. Either puts `axio-local` in
 
 The server is anything that serves `/v1/models`, `/v1/chat/completions`,
 `/v1/responses` and `/v1/messages`. [oMLX](https://github.com/jundot/omlx) on
-Apple silicon is the reference setup; see `~/umbral/axio/docs/components/axio-local/development/axio-local-omlx.md`.
+Apple silicon is the reference setup; see `~/umbral/vault/axio/components/axio-local/development/axio-local-omlx.md`.
 
 ## Use
 
