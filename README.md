@@ -139,6 +139,34 @@ deliberately. Codex used the Responses API. Claude Code was verified inside an
 OrbStack Ubuntu VM reaching the host server at `host.internal`, and routed a
 parallel fan-out of three subagents to the worker model.
 
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org) and stay on `0.x`
+until 1.0, where a breaking change raises the minor number. `CHANGELOG.md`
+is generated from pull request titles, which are Conventional Commits, with
+[git-cliff](https://git-cliff.org) (`cliff.toml`), then edited:
+
+1. Write the release's section from the pull requests merged since the last
+   tag:
+
+   ```sh
+   git cliff --unreleased --tag vX.Y.Z --strip all
+   ```
+
+   Put what it prints under `## Unreleased`, leaving that heading empty
+   above it, and set the date to the release's. Then edit it: reword a line
+   that reads badly, drop one a user would not notice, sort or drop any
+   under "Untitled pull requests", and fold in anything still written by
+   hand under Unreleased. Add nothing the pull requests do not say. Before
+   the first tag git-cliff counts from the start, which the Unreleased
+   section already covers.
+2. Set `version` in `Cargo.toml` and run `cargo build --offline` so
+   `Cargo.lock` follows.
+3. Merge that as `chore(release): X.Y.Z`, then tag the merge commit and push
+   the tag: `git tag -a vX.Y.Z -m "X.Y.Z" && git push origin vX.Y.Z`.
+   Publish a GitHub release with the section:
+   `gh release create vX.Y.Z --title X.Y.Z --notes-file <section>`.
+
 ## License
 
 Apache-2.0. See `LICENSE` and `NOTICE`.
